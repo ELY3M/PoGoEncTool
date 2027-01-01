@@ -19,6 +19,7 @@ public sealed record PogoEntry : IComparable<PogoEntry>
     [Category("Detail")] public PogoBallRestriction? BallRestriction { get; set; } = PogoBallRestriction.StandardMaster;
     [Category("Detail")] public bool IsGigantamax { get; set; }
     [Category("Detail")] public bool IsFeaturedGOWildArea { get; set; }
+    [Category("Detail")] public bool IsAlwaysSpecialTrade { get; set; }
 
     // last property
     [Category("Misc")] public string Comment { get; set; } = string.Empty;
@@ -38,6 +39,7 @@ public sealed record PogoEntry : IComparable<PogoEntry>
         other.BallRestriction = BallRestriction;
         other.IsGigantamax = IsGigantamax;
         other.IsFeaturedGOWildArea = IsFeaturedGOWildArea;
+        other.IsAlwaysSpecialTrade = IsAlwaysSpecialTrade;
 
         other.Comment = Comment;
     }
@@ -122,9 +124,18 @@ public sealed record PogoEntry : IComparable<PogoEntry>
 
     public bool InitializeDefaultsForType(PogoType newType)
     {
+        if (newType is PogoType.Wild)
+        {
+            MinIV = 0;
+            MinLevel = 1;
+            BallRestriction = PogoBallRestriction.StandardMaster;
+            return true;
+        }
+
         if (newType is PogoType.Egg)
         {
             MinIV = 1;
+            MinLevel = 1;
             BallRestriction = PogoBallRestriction.OnlyPoke;
             return true;
         }
@@ -137,15 +148,11 @@ public sealed record PogoEntry : IComparable<PogoEntry>
             return true;
         }
 
-        if (newType is PogoType.Raid or PogoType.RaidShadow or PogoType.MaxBattle or PogoType.MaxBattleGigantamax)
+        if (newType is PogoType.Raid or PogoType.RaidShadow or PogoType.MaxBattle)
         {
             MinIV = 1;
             MinLevel = 20;
             BallRestriction = PogoBallRestriction.OnlyPremier;
-
-            if (newType is PogoType.MaxBattleGigantamax)
-                IsGigantamax = true;
-
             return true;
         }
 
@@ -207,7 +214,7 @@ public sealed record PogoEntry : IComparable<PogoEntry>
 
         if (newType is PogoType.Shadow)
         {
-            MinIV = 0;
+            MinIV = 1;
             MinLevel = 8;
             BallRestriction = PogoBallRestriction.OnlyPremier;
             return true;
@@ -223,9 +230,25 @@ public sealed record PogoEntry : IComparable<PogoEntry>
 
         if (newType is PogoType.ShadowUltraBeast)
         {
-            MinIV = 8;
+            MinIV = 1;
             MinLevel = 8;
             BallRestriction = PogoBallRestriction.OnlyBeast;
+            return true;
+        }
+
+        if (newType is PogoType.PremierBallBug)
+        {
+            MinIV = 1;
+            MinLevel = 15;
+            BallRestriction = PogoBallRestriction.OnlyPremier;
+            return true;
+        }
+
+        if (newType is PogoType.PremierBallBugMythical)
+        {
+            MinIV = 10;
+            MinLevel = 15;
+            BallRestriction = PogoBallRestriction.OnlyPremier;
             return true;
         }
 

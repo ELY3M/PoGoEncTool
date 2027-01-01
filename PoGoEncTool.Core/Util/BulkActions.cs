@@ -15,8 +15,8 @@ namespace PoGoEncTool.Core;
 public static class BulkActions
 {
     public static BossType Type { get; set; } = BossType.Raid;
-    public static string Season { get; set; } = "Twilight Trails";
-    public static PogoDate SeasonEnd { get; set; } = new(2026, 12, 01);
+    public static string Season { get; set; } = "Daydream Destinations";
+    public static PogoDate SeasonEnd { get; set; } = new(2027, 03, 02);
 
     public static void AddBossEncounters(PogoEncounterList list)
     {
@@ -41,14 +41,13 @@ public static class BulkActions
                 BossType.Raid => Raid,
                 BossType.ShadowRaid => RaidShadow,
                 BossType.MaxBattleDynamax => MaxBattle,
-                BossType.MaxBattleGigantamax => MaxBattleGigantamax,
                 _ => throw new System.ArgumentOutOfRangeException(nameof(Type)),
             };
 
             var tier = Type switch
             {
                 BossType.Raid or BossType.ShadowRaid => enc.Tier,
-                BossType.MaxBattleDynamax => GetPowerSpotTier(enc.Species),
+                BossType.MaxBattleDynamax => GetPowerSpotTier(enc.Species, enc.Form),
                 BossType.MaxBattleGigantamax => (byte)6,
                 _ => throw new System.ArgumentOutOfRangeException(nameof(Type)),
             };
@@ -58,7 +57,7 @@ public static class BulkActions
 
             byte iv = type switch
             {
-                Raid or RaidShadow or MaxBattle or MaxBattleGigantamax => 1,
+                Raid or RaidShadow or MaxBattle => 1,
                 RaidMythical or MaxBattleMythical => 10,
                 RaidShadowMythical => 8,
                 _ => throw new System.ArgumentOutOfRangeException(nameof(type)),
@@ -81,6 +80,9 @@ public static class BulkActions
                 MinIV = iv,
                 MinLevel = 20,
                 BallRestriction = OnlyPremier,
+                IsGigantamax = Type == BossType.MaxBattleGigantamax,
+                IsFeaturedGOWildArea = false,
+                IsAlwaysSpecialTrade = false,
             };
 
             // set species as available if this encounter is its debut
@@ -111,6 +113,14 @@ public static class BulkActions
         5 => "Five",
         6 => "Six",
         _ => throw new System.ArgumentOutOfRangeException(nameof(tier)),
+    };
+
+    private static byte GetUnownForm(char form) => form switch
+    {
+        '!' => 26,
+        '?' => 27,
+        _ when char.IsLetter(form) => (byte)(char.ToUpper(form) - 65),
+        _ => throw new System.ArgumentOutOfRangeException(nameof(form)),
     };
 
     public static void AddMonthlyRaidBosses(PogoEncounterList list)
@@ -250,7 +260,7 @@ public static class BulkActions
         }
     }
 
-    private static byte GetPowerSpotTier(ushort species)
+    private static byte GetPowerSpotTier(ushort species, byte form)
     {
         if (SpeciesCategory.IsSpecialPokemon(species))
             return 5;
@@ -262,9 +272,11 @@ public static class BulkActions
             Squirtle => 1,
             Caterpie => 1,
             Pikachu => 1,
-            Growlithe => 1,
+            Sandshrew when form == 1 => 2,
+            Growlithe when form == 0 => 1,
             Abra => 1,
             Machop => 2,
+            Slowpoke when form == 0 => 1, // verify
             Gastly => 1,
             Krabby => 1,
             Hitmonlee => 3,
@@ -279,7 +291,7 @@ public static class BulkActions
             Kabuto => 1,
             Hoothoot => 1,
             Shuckle => 2,
-            Sneasel => 1, // verify
+            Sneasel when form == 0 => 2,
             Hitmontop => 3,
             Ralts => 1,
             Sableye => 3,
@@ -294,11 +306,13 @@ public static class BulkActions
             Woobat => 1,
             Drilbur => 1,
             Cottonee => 1,
-            Darumaka => 2,
+            Darumaka when form == 0 => 2,
             Trubbish => 1,
             Cryogonal => 3,
             Deino => 3,
+            Espurr => 2,
             Inkay => 1,
+            Mareanie => 1, // verify
             Bounsweet => 1,
             Passimian => 3,
             Drampa => 3,
@@ -309,7 +323,7 @@ public static class BulkActions
             Rookidee => 1,
             Wooloo => 1,
             Toxtricity => 4,
-            Sizzlipede => 1, // verify
+            Sizzlipede => 1,
             Hatenna => 1,
             Falinks => 3,
             Duraludon => 4,

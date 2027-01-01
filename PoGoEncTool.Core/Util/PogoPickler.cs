@@ -79,6 +79,8 @@ public static class PogoPickler
             result |= 4;
         if (entry.IsGigantamax)
             result |= 8;
+        if (entry.IsAlwaysSpecialTrade)
+            result |= 16;
         return result;
     }
 
@@ -183,6 +185,7 @@ public static class PogoPickler
 
     private static bool GetCanTransferIfShiny(ushort species, byte form) => (Species)species switch
     {
+        Blipbug or Dottler or Orbeetle => false,
         _ => true,
     };
 }

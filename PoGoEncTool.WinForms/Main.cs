@@ -135,8 +135,8 @@ public partial class Main : Form
         var forms = FormConverter.GetFormList(species, GameInfo.Strings.Types, GameInfo.Strings.forms, GameInfo.GenderSymbolASCII, Latest.Context);
         var prefer = species switch
         {
-          //(ushort)Species.Minior => 7,
-            (ushort)Species.Gimmighoul => 1, // GO is always Roaming Form
+            (ushort)Species.Minior => 7, // Meteor Form is a battle-only form
+            (ushort)Species.Gimmighoul => 1, // Chest Form is currently unavailable
             _ => 0,
         };
         CB_Form.Items.Clear();
@@ -380,7 +380,7 @@ public partial class Main : Form
     {
         var names = GameInfo.Strings.Species;
         var species = CB_Species.Items;
-        var list = new List<string>();
+        var result = new List<string>();
         const string filter = "";
 
         for (int i = 1; i < species.Count; i++)
@@ -396,7 +396,7 @@ public partial class Main : Form
 
                 var form = forms.Length == 1 ? string.Empty : f == 0 ? $" ({forms[f]})" : $"-{f} ({forms[f]})";
                 var name = $"{i:0000} {names[current.Species]}{form}";
-                list.Add(name);
+                result.Add(name);
 
                 foreach (var enc in current.Data)
                 {
@@ -408,19 +408,19 @@ public partial class Main : Form
 
                     var shiny = enc.Shiny switch
                     {
-                        PogoShiny.Random => " (Shiny: Random)",
-                        PogoShiny.Always => " (Shiny: Always)",
-                        _ => " (Shiny:  Never)",
+                        PogoShiny.Random => "Shiny: Random",
+                        PogoShiny.Always => "Shiny: Always",
+                        _ => "Shiny: Never",
                     };
 
                     var gender = enc.Gender switch
                     {
-                        PogoGender.MaleOnly => " (Gender: ♂)",
-                        PogoGender.FemaleOnly => " (Gender: ♀)",
-                        _ => string.Empty,
+                        PogoGender.MaleOnly => "Gender: Male",
+                        PogoGender.FemaleOnly => "Gender: Female",
+                        _ => "Gender: Random",
                     };
 
-                    var method = enc.Type switch
+                    var type = enc.Type switch
                     {
                         Wild => "Wild",
                         Egg => "Egg",
@@ -430,27 +430,32 @@ public partial class Main : Form
                         (>= FieldResearch and <= ReferralBonus) or PremierBallBug or PremierBallBugMythical => "Research",
                         >= GBL and <= GBLEvent => "GO Battle League",
                         >= Shadow and <= ShadowUltraBeast => "Shadow",
-                        >= MaxBattle and <= MaxBattleGigantamax => "Max Battle",
+                        >= MaxBattle and <= MaxBattleUltraBeast => "Max Battle",
                         _ => throw new ArgumentOutOfRangeException(nameof(enc.Type)),
                     };
 
-                    var type = $" ({method}) ".PadRight(20, ' ');
-                    var line = $"{start} to {end}{type}{shiny}{gender} - {enc.Comment}";
-                    list.Add(line);
+                    var line = $"{start} - {end} | {type, -16} | {shiny, -13} | {gender, -14} | Level: {enc.MinLevel, -2} | IV: {enc.MinIV, -2} | {enc.Comment}";
+                    result.Add(line);
                 }
 
-                list.Add("");
+                result.Add("");
             }
         }
 
-        var path = Path.Combine(Directory.GetCurrentDirectory(), "encounter_dump.txt");
-        File.WriteAllLines(path, list);
+        var destEncounters = Path.Combine(Directory.GetCurrentDirectory(), "encounter_detail_dump.txt");
+        File.WriteAllLines(destEncounters, result);
+
+        var comments = Entries.Data.SelectMany(z => z.Data.Select(z => z.Comment)).Distinct().ToList();
+        comments.Sort();
+
+        var destComments = Path.Combine(Directory.GetCurrentDirectory(), "encounter_comment_dump.txt");
+        File.WriteAllLines(destComments, comments);
 
         // start explorer process
         var psi = new ProcessStartInfo
         {
             FileName = "explorer.exe",
-            Arguments = $"/select,\"{path}\"",
+            Arguments = $"/select,\"{destEncounters}\"",
             UseShellExecute = true,
         };
         Process.Start(psi);
